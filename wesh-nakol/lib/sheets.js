@@ -1,15 +1,26 @@
 import { google } from 'googleapis'
 
-export async function appendToSheet(answers) {
-  const auth = new google.auth.GoogleAuth({
+function getAuth() {
+  // Handle all possible formats of the private key from Vercel env vars
+  let privateKey = process.env.GOOGLE_PRIVATE_KEY || ''
+  
+  // Remove surrounding quotes if present
+  privateKey = privateKey.replace(/^["']|["']$/g, '')
+  
+  // Replace literal \n with actual newlines
+  privateKey = privateKey.replace(/\\n/g, '\n')
+
+  return new google.auth.GoogleAuth({
     credentials: {
       client_email: process.env.GOOGLE_CLIENT_EMAIL,
-      private_key: process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+      private_key: privateKey,
     },
     scopes: ['https://www.googleapis.com/auth/spreadsheets'],
   })
+}
 
-  const sheets = google.sheets({ version: 'v4', auth })
+export async function appendToSheet(answers) {
+  const sheets = google.sheets({ version: 'v4', auth: getAuth() })
 
   const row = [
     new Date().toLocaleString('ar-SA', { timeZone: 'Asia/Riyadh' }),
@@ -31,15 +42,7 @@ export async function appendToSheet(answers) {
 }
 
 export async function getSheetData() {
-  const auth = new google.auth.GoogleAuth({
-    credentials: {
-      client_email: process.env.GOOGLE_CLIENT_EMAIL,
-      private_key: process.env.GOOGLE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
-    },
-    scopes: ['https://www.googleapis.com/auth/spreadsheets.readonly'],
-  })
-
-  const sheets = google.sheets({ version: 'v4', auth })
+  const sheets = google.sheets({ version: 'v4', auth: getAuth() })
 
   const res = await sheets.spreadsheets.values.get({
     spreadsheetId: process.env.GOOGLE_SHEET_ID,

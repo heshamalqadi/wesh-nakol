@@ -147,12 +147,16 @@ export default function SurveyPage() {
       const prev = answers[q.id] || []
       const next = prev.includes(val) ? prev.filter(v => v !== val) : [...prev, val]
       setAnswers(a => ({ ...a, [q.id]: next }))
-    } else {
+    } else if (q.type === 'scale') {
       const next = { ...answers, [q.id]: val }
       setAnswers(next)
-      if (q.type === 'single') {
-        setTimeout(() => advance(next), 220)
-      }
+      // scale auto-advances after short delay
+      setTimeout(() => advance(next), 400)
+    } else {
+      // single — always auto-advance
+      const next = { ...answers, [q.id]: val }
+      setAnswers(next)
+      setTimeout(() => advance(next), 300)
     }
   }
 
@@ -194,7 +198,7 @@ export default function SurveyPage() {
     ? (answers[q?.id]?.length > 0)
     : q?.type === 'scale'
       ? answers[q?.id] != null
-      : false
+      : (isLast && answers[q?.id] != null)
 
   const styles = {
     wrap: {
@@ -310,7 +314,7 @@ export default function SurveyPage() {
               </div>
             )}
 
-            {(q.type === 'multi' || q.type === 'scale') && (
+            {q.type === 'multi' && (
               <button
                 onClick={() => advance()}
                 disabled={!canProceed || submitting}
@@ -323,8 +327,13 @@ export default function SurveyPage() {
                   cursor: canProceed ? 'pointer' : 'not-allowed',
                 }}
               >
-                {submitting ? '⏳ يرسل...' : isLast ? '🚀 أرسل إجابتي' : 'التالي ←'}
+                {submitting ? '⏳ يرسل...' : 'التالي ←'}
               </button>
+            )}
+            {submitting && (
+              <div style={{ textAlign:'center', marginTop:20, color:C.sub, fontFamily:font, fontSize:14 }}>
+                ⏳ يرسل إجاباتك...
+              </div>
             )}
           </div>
         )}

@@ -16,17 +16,17 @@ const QUESTIONS = [
     sub: 'كن صريحاً، ما راح نحكم عليك 😄',
     type: 'single',
     opts: [
-      { v: 'daily',     l: 'يومياً تقريباً',         e: '💀' },
-      { v: 'often',     l: '٣-٤ مرات بالأسبوع',      e: '😅' },
-      { v: 'sometimes', l: 'مرة أو مرتين',            e: '🤷' },
-      { v: 'never',     l: 'ما يصير عندي هالمشكلة',  e: '🦸' },
+      { v: 'daily',     l: 'يومياً تقريباً',        e: '💀' },
+      { v: 'often',     l: '٣-٤ مرات بالأسبوع',     e: '😅' },
+      { v: 'sometimes', l: 'مرة أو مرتين',           e: '🤷' },
+      { v: 'never',     l: 'ما يصير عندي هالمشكلة', e: '🦸' },
     ],
   },
   {
     id: 'currentBehavior',
     emoji: '📱',
     q: 'وش تسوي عادةً لما ما تعرف وين تاكل؟',
-    sub: 'اختر كل اللي ينطبق عليك',
+    sub: 'اختر كل اللي ينطبق عليك، ثم اضغط التالي',
     type: 'multi',
     opts: [
       { v: 'delivery', l: 'أفتح تطبيق ديليفري وأتصفح لين أتعب', e: '📦' },
@@ -49,10 +49,10 @@ const QUESTIONS = [
     sub: 'صراحة تامة، وعدنا 🤝',
     type: 'single',
     opts: [
-      { v: 'free', l: 'ما أدفع، لازم مجاني',          e: '🆓' },
-      { v: 'low',  l: '٥-١٠ ريال',                    e: '💰' },
-      { v: 'mid',  l: '١٥-٢٥ ريال',                   e: '💳' },
-      { v: 'high', l: 'أكثر لو التجربة ممتازة',        e: '👑' },
+      { v: 'free', l: 'ما أدفع، لازم مجاني',       e: '🆓' },
+      { v: 'low',  l: '٥-١٠ ريال',                  e: '💰' },
+      { v: 'mid',  l: '١٥-٢٥ ريال',                 e: '💳' },
+      { v: 'high', l: 'أكثر لو التجربة ممتازة',     e: '👑' },
     ],
   },
   {
@@ -62,10 +62,10 @@ const QUESTIONS = [
     sub: 'اختر أهم شيء بالنسبة لك',
     type: 'single',
     opts: [
-      { v: 'prices',   l: 'مقارنة أسعار المطاعم مباشرة',      e: '📊' },
-      { v: 'social',   l: 'رأي الأصحاب داخل التطبيق',         e: '👥' },
-      { v: 'cashback', l: 'كاشباك أو نقاط على كل طلب',        e: '🎁' },
-      { v: 'weekly',   l: 'قائمة «ماذا آكل هذا الأسبوع»',     e: '📅' },
+      { v: 'prices',   l: 'مقارنة أسعار المطاعم مباشرة',   e: '📊' },
+      { v: 'social',   l: 'رأي الأصحاب داخل التطبيق',      e: '👥' },
+      { v: 'cashback', l: 'كاشباك أو نقاط على كل طلب',     e: '🎁' },
+      { v: 'weekly',   l: 'قائمة «ماذا آكل هذا الأسبوع»',  e: '📅' },
     ],
   },
 ]
@@ -133,7 +133,7 @@ function ScaleInput({ value, onChange }) {
 }
 
 export default function SurveyPage() {
-  const [phase, setPhase]     = useState('intro')   // intro | quiz | done
+  const [phase, setPhase]     = useState('intro')
   const [qIndex, setQIndex]   = useState(0)
   const [answers, setAnswers] = useState({})
   const [submitting, setSubmitting] = useState(false)
@@ -142,32 +142,7 @@ export default function SurveyPage() {
   const q = QUESTIONS[qIndex]
   const isLast = qIndex === QUESTIONS.length - 1
 
-  const handleAnswer = (val) => {
-    if (q.type === 'multi') {
-      const prev = answers[q.id] || []
-      const next = prev.includes(val) ? prev.filter(v => v !== val) : [...prev, val]
-      setAnswers(a => ({ ...a, [q.id]: next }))
-    } else if (q.type === 'scale') {
-      const next = { ...answers, [q.id]: val }
-      setAnswers(next)
-      // scale auto-advances after short delay
-      setTimeout(() => advance(next), 400)
-    } else {
-      // single — always auto-advance
-      const next = { ...answers, [q.id]: val }
-      setAnswers(next)
-      setTimeout(() => advance(next), 300)
-    }
-  }
-
-  const advance = async (ans = answers) => {
-    if (isLast) {
-      await submit(ans)
-    } else {
-      setQIndex(i => i + 1)
-    }
-  }
-
+  // Submit answers to API
   const submit = async (ans) => {
     setSubmitting(true)
     try {
@@ -181,6 +156,38 @@ export default function SurveyPage() {
     setPhase('done')
   }
 
+  // Move to next question or submit if last
+  const goNext = (ans) => {
+    if (isLast) {
+      submit(ans)
+    } else {
+      setQIndex(i => i + 1)
+    }
+  }
+
+  // Handle single choice — auto-advance after 300ms
+  const handleSingle = (val) => {
+    const next = { ...answers, [q.id]: val }
+    setAnswers(next)
+    setTimeout(() => goNext(next), 300)
+  }
+
+  // Handle scale — auto-advance after 400ms
+  const handleScale = (val) => {
+    const next = { ...answers, [q.id]: val }
+    setAnswers(next)
+    setTimeout(() => goNext(next), 400)
+  }
+
+  // Handle multi — toggle selection, button advances manually
+  const handleMulti = (val) => {
+    const prev = answers[q.id] || []
+    const next = prev.includes(val) ? prev.filter(v => v !== val) : [...prev, val]
+    setAnswers(a => ({ ...a, [q.id]: next }))
+  }
+
+  const multiSelected = Array.isArray(answers[q?.id]) && answers[q?.id].length > 0
+
   const excitement = answers.excitement >= 4 ? '🔥 أنت من أكثر الناس حماساً!'
     : answers.excitement >= 3 ? '👍 شايف فيها فرصة!'
     : answers.excitement ? '🤔 خلنا نقنعك أكثر 😄'
@@ -193,12 +200,6 @@ export default function SurveyPage() {
       setCopied(true); setTimeout(() => setCopied(false), 2500)
     })
   }
-
-  const canProceed = q?.type === 'multi'
-    ? (answers[q?.id]?.length > 0)
-    : q?.type === 'scale'
-      ? answers[q?.id] != null
-      : (isLast && answers[q?.id] != null)
 
   const styles = {
     wrap: {
@@ -214,10 +215,6 @@ export default function SurveyPage() {
       borderRadius:24, border:`1px solid ${C.border}`,
       padding:'32px 28px',
       boxShadow:'0 24px 64px rgba(0,0,0,0.5)',
-    },
-    brand: {
-      display:'flex', alignItems:'center', justifyContent:'center',
-      gap:8, marginBottom:28,
     },
     brandBadge: {
       display:'inline-flex', alignItems:'center', gap:8,
@@ -241,7 +238,6 @@ export default function SurveyPage() {
       fontSize:'clamp(17px,4.5vw,21px)', fontWeight:800,
       textAlign:'center', direction:'rtl', lineHeight:1.5, marginBottom:6,
     },
-    sub: { color:C.sub, fontFamily:font, fontSize:14, textAlign:'center', direction:'rtl', marginBottom:24 },
   }
 
   return (
@@ -249,14 +245,14 @@ export default function SurveyPage() {
       <div style={styles.card}>
 
         {/* Brand */}
-        <div style={styles.brand}>
+        <div style={{ display:'flex', alignItems:'center', justifyContent:'center', marginBottom:28 }}>
           <div style={styles.brandBadge}>
             <span style={{ fontSize:16 }}>🍔</span>
             <span style={{ color:C.accent, fontFamily:font, fontWeight:800, fontSize:15 }}>وش ناكل؟</span>
           </div>
         </div>
 
-        {/* INTRO */}
+        {/* ── INTRO ── */}
         {phase === 'intro' && (
           <div style={{ textAlign:'center' }}>
             <div style={{ fontSize:56, marginBottom:16 }}>🤔</div>
@@ -283,22 +279,31 @@ export default function SurveyPage() {
           </div>
         )}
 
-        {/* QUIZ */}
+        {/* ── QUIZ ── */}
         {phase === 'quiz' && (
           <div>
             <ProgressBar current={qIndex + 1} total={QUESTIONS.length} />
+
             <div style={{ textAlign:'center', marginBottom:20 }}>
               <div style={{ fontSize:48, marginBottom:10 }}>{q.emoji}</div>
               <h2 style={styles.h2}>{q.q}</h2>
-              {q.sub && <p style={styles.sub}>{q.sub}</p>}
+              {q.sub && (
+                <p style={{ color:C.sub, fontFamily:font, fontSize:14, textAlign:'center', direction:'rtl', marginBottom:24 }}>
+                  {q.sub}
+                </p>
+              )}
             </div>
 
-            {q.type === 'scale' ? (
+            {/* SCALE */}
+            {q.type === 'scale' && (
               <ScaleInput
                 value={answers[q.id]}
-                onChange={v => setAnswers(a => ({ ...a, [q.id]: v }))}
+                onChange={handleScale}
               />
-            ) : (
+            )}
+
+            {/* SINGLE or MULTI */}
+            {(q.type === 'single' || q.type === 'multi') && (
               <div style={{ display:'flex', flexDirection:'column', gap:10 }}>
                 {q.opts.map(opt => {
                   const ansVal = answers[q.id]
@@ -306,7 +311,12 @@ export default function SurveyPage() {
                     ? Array.isArray(ansVal) && ansVal.includes(opt.v)
                     : ansVal === opt.v
                   return (
-                    <Pill key={opt.v} active={active} emoji={opt.e} onClick={() => handleAnswer(opt.v)}>
+                    <Pill
+                      key={opt.v}
+                      active={active}
+                      emoji={opt.e}
+                      onClick={() => q.type === 'multi' ? handleMulti(opt.v) : handleSingle(opt.v)}
+                    >
                       {opt.l}
                     </Pill>
                   )
@@ -314,22 +324,24 @@ export default function SurveyPage() {
               </div>
             )}
 
+            {/* Next button — ONLY for multi */}
             {q.type === 'multi' && (
               <button
-                onClick={() => advance()}
-                disabled={!canProceed || submitting}
+                onClick={() => goNext({ ...answers })}
+                disabled={!multiSelected || submitting}
                 style={{
                   ...styles.btn, marginTop:24,
-                  background: canProceed
+                  background: multiSelected
                     ? `linear-gradient(135deg, ${C.accent}, ${C.red})`
                     : 'rgba(255,255,255,0.06)',
-                  color: canProceed ? '#fff' : 'rgba(255,255,255,0.25)',
-                  cursor: canProceed ? 'pointer' : 'not-allowed',
+                  color: multiSelected ? '#fff' : 'rgba(255,255,255,0.25)',
+                  cursor: multiSelected ? 'pointer' : 'not-allowed',
                 }}
               >
-                {submitting ? '⏳ يرسل...' : 'التالي ←'}
+                التالي ←
               </button>
             )}
+
             {submitting && (
               <div style={{ textAlign:'center', marginTop:20, color:C.sub, fontFamily:font, fontSize:14 }}>
                 ⏳ يرسل إجاباتك...
@@ -338,7 +350,7 @@ export default function SurveyPage() {
           </div>
         )}
 
-        {/* DONE */}
+        {/* ── DONE ── */}
         {phase === 'done' && (
           <div style={{ textAlign:'center' }}>
             <div style={{ fontSize:64, marginBottom:12 }}>🎉</div>
@@ -351,7 +363,6 @@ export default function SurveyPage() {
               شارك الاستبانة مع أصحابك وساعدنا نبني المنتج الصح! 🙌
             </p>
 
-            {/* Copy link */}
             <div style={{
               background:'rgba(245,166,35,0.08)',
               border:`1.5px solid rgba(245,166,35,0.25)`,
@@ -378,7 +389,6 @@ export default function SurveyPage() {
               </div>
             </div>
 
-            {/* WhatsApp */}
             <a
               href={`https://wa.me/?text=${encodeURIComponent('شاركنا رأيك في تطبيق وش ناكل؟ 🍔\n' + shareUrl)}`}
               target="_blank" rel="noopener noreferrer"
@@ -395,6 +405,7 @@ export default function SurveyPage() {
             </a>
           </div>
         )}
+
       </div>
     </div>
   )
